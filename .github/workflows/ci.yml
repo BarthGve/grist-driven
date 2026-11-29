@@ -1,4 +1,4 @@
-# CI du dépôt grist-driven. Aucun secret, aucun accès à un vrai Grist :
+# CI du dépôt grist-driven. Aucun secret, aucun accès à un vrai Grist (gitleaks vérifie l'historique) :
 # le kit est testé sur le faux Grist et le simulateur d'ACL.
 name: CI
 on:
@@ -6,6 +6,8 @@ on:
     branches: [main, next, "feature/**"]
   pull_request:
     branches: [main, next]
+permissions:
+  contents: read
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -25,3 +27,19 @@ jobs:
         run: bash tests/installer/run.sh
       - name: Parcours de bout en bout
         run: bash tests/e2e/test_init_complet.sh
+      - name: Gabarits sans ressource externe non protégée
+        run: python -m grist_kit verifier-hotes
+
+  secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recherche de secrets dans tout l'historique
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
