@@ -138,9 +138,9 @@ def test_app_et_variable_historique_en_options(tmp_path):
     (racine / ".env").write_text("GRIST_DOC_ID_PREPROD=docPreprod\nGRIST_DOC_ID_HISTO=docProd\n")
     appels, sortie = [], tmp_path / "h.txt"
     cmd = [sys.executable, "-c", f"import os;open({str(sortie)!r},'w').write(os.environ['GRIST_DOC_ID_HISTO'])"]
-    code = lancer(racine, ["--app", "spica", "--var-heritee", "GRIST_DOC_ID_HISTO", "production", "--"] + cmd,
+    code = lancer(racine, ["--app", "autre_app", "--var-heritee", "GRIST_DOC_ID_HISTO", "production", "--"] + cmd,
                   trousseau=lambda: "k", sauvegarder=lambda *a: appels.append(a[0]) or "x")
-    assert code == 0 and appels == ["spica"] and sortie.read_text() == "docProd"
+    assert code == 0 and appels == ["autre_app"] and sortie.read_text() == "docProd"
 
 
 def test_variable_historique_dans_la_configuration(tmp_path):
