@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## À publier
+
+### Corrigé
+- Gabarit : `tests/conftest.py` retire les variables `GIT_*` de l'environnement de chaque test. Dans un worktree, le
+  hook pre-commit lance pytest avec `GIT_DIR` exporté ; le `git init` de `tests/test_grist_env.py` réinitialisait
+  alors le dépôt du hook et posait `core.bare=true` dans sa configuration commune, ce qui cassait le clone
+  principal. Un projet déjà généré doit recopier le fichier (`install.sh update` ne repose pas le gabarit) ; vérifier
+  `git config core.bare` (doit valoir `false`, sinon `git config core.bare false`). Test d'intégration ajouté.
+
 ## 0.3.0 - 2026-11-29
 
 ### Ajouté
