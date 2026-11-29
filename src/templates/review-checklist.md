@@ -28,6 +28,7 @@ Diff relu : `git diff next...feature/<story>/<ticket>` au commit `<sha court>`
 - [ ] Aucune injection (HTML, formule, commande) à partir d'une saisie non fiable
 - [ ] Droits décidés côté ACL, pas seulement masqués dans le widget
 - [ ] Aucun secret ni identifiant de document dans le code, les journaux ou les bundles
+- [ ] Widgets : aucune ressource externe hors instance Grist sans `integrity` + `crossorigin` (`python -m grist_kit verifier-hotes` passe)
 - [ ] Aucune donnée personnelle dans les journaux
 
 ### Factorisation

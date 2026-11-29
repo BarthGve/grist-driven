@@ -18,7 +18,7 @@ Cible : $ARGUMENTS. Trois niveaux, un document chacun, jamais le même :
 - **production** : branche `main` seulement, document `GRIST_DOC_ID_PRODUCTION`, avec `VERSION` bumpée et `CHANGELOG.md` à jour.
 
 Pour preprod et production, chaque commande `python -m grist_kit …` ci-dessous se lance enveloppée :
-`.venv/bin/python scripts/grist_env.py auto -- python -m grist_kit <commande>`. Le script choisit le document par la branche, refuse une mauvaise branche, un identifiant absent ou partagé entre niveaux, et `--doc`. Il n'affiche jamais un identifiant. Accord de l'utilisateur avant d'appliquer sur la production.
+`.venv/bin/python -m grist_kit env auto -- .venv/bin/python -m grist_kit <commande>` (`scripts/grist_env.py` fait la même chose). Il choisit le document par la branche, refuse une mauvaise branche, un identifiant absent ou partagé entre niveaux, et `--doc`. Il lit la clé dans le Trousseau macOS (repli sur `.env`) et, en production, sauvegarde le document (`.grist`, hors du dépôt) avant toute commande sans `--dry-run` ni `--check` : si la sauvegarde échoue, rien n'est lancé. Il n'affiche jamais un identifiant ni la clé. Accord de l'utilisateur avant d'appliquer sur la production. Détail : `docs/exploitation.md` du projet.
 
 Lire le skill `grist-deploy`. Tout passe par `grist-kit`, sur le document réel, jamais par le MCP : il ne touche pas à la structure. Chaque étape est idempotente et se joue d'abord avec `--dry-run`.
 
