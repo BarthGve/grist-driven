@@ -1,0 +1,5 @@
+# Faux positifs vérifiés à la main (empreinte gitleaks : commit:fichier:règle:ligne).
+# Fausse clé du test du hook qui refuse une clé en clair.
+eba86e95287e154321b3b40e300abaa159dd9f01:tests/installer/test_gitflow.sh:generic-api-key:37
+# Empreinte SRI publique (sha384) du fichier DSFR component/password/… : le mot « password » trompe la règle.
+8a76efb4a01fb39fb087f68682fad4627cb14515:packages/grist-kit/grist_kit/donnees/dsfr-1.14.4-sri.json:generic-api-key:248

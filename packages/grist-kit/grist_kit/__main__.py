@@ -2,6 +2,12 @@
 
 Toutes les commandes sont idempotentes et acceptent `--dry-run` (rien n'est écrit) et `--doc <id>`
 (défaut : `GRIST_DOC_ID`). Le projet est lu dans le dossier courant (`.grist-driven.json`).
+
+Outillage d'exploitation, utilisable aussi hors gabarit (sans `.grist-driven.json`) :
+  env auto|preprod|production [-- commande…]   document choisi par la branche, clé du Trousseau, sauvegarde en production
+  sauvegarde                                   sauvegarde .grist à la demande (lancée par `env`)
+  verifier-hotes                               aucune ressource externe hors instance Grist (ou SRI + crossorigin)
+  poser-sri fichier.html…                      épingle le DSFR 1.14.4 avec integrity + crossorigin
 """
 
 import argparse
@@ -11,7 +17,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from . import apply_acl, apply_schema, build_uikit, deployer, inliner, maj_formules, pages, versions
+from . import apply_acl, apply_schema, build_uikit, deployer, environnement, hotes, inliner, maj_formules, pages, sauvegarde, sri, versions
 from .client import GristClient, GristErreur
 from .projet import charger_projet
 
@@ -144,8 +150,15 @@ def _client(args, racine):
     return GristClient(doc_id=doc)
 
 
+# Commandes autonomes : leur propre analyse d'arguments, pas de projet ni de client requis.
+AUTONOMES = {"env": environnement.main, "sauvegarde": sauvegarde.main, "verifier-hotes": hotes.main, "poser-sri": sri.main}
+
+
 def main(argv=None, racine=None, client=None) -> int:
     """Point d'entrée ; `racine` et `client` sont injectables (tests). Renvoie le code de sortie."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in AUTONOMES:
+        return AUTONOMES[argv[0]](argv[1:], racine=racine)
     args = _parser().parse_args(argv)
     racine = Path(racine or Path.cwd())
     fonction, besoin_client = COMMANDES[args.commande]
