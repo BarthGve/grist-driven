@@ -14,18 +14,23 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HOTES_AUTORISES = frozenset({"grist.numerique.gouv.fr"})
 EXTENSIONS = (".html", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".css")
 EXCLUS = re.compile(r"(^|/)(docs|spike|maquettes?|tests?|node_modules|dist)/")
 BALISES = re.compile(r"""<(?:script|link)\b[^>]*>""", re.I)
-URL_BALISE = re.compile(r"""\b(?:src|href)\s*=\s*["'](https?://[^"']+)""", re.I)
-SRI = re.compile(r"""\bintegrity\s*=\s*["']sha(?:256|384|512)-[A-Za-z0-9+/=]+["']""", re.I)
+# Attribut précédé d'un blanc (jamais `data-src`, `data-integrity`…) ; URL absolue ou de protocole relatif (`//hôte`),
+# entre guillemets ou non.
+_URL = r"""(?:https?:)?//[^"'\s>]+"""
+URL_BALISE = re.compile(r"""\s(?:src|href)\s*=\s*["']?(""" + _URL + ")", re.I)
+SRI = re.compile(r"""\sintegrity\s*=\s*["']sha(?:256|384|512)-[A-Za-z0-9+/=]+["']""", re.I)
+CROSSORIGIN = re.compile(r"""\scrossorigin\b""", re.I)
 MOTIFS = [
-    re.compile(r"""<(?!script|link)[a-z]+\b[^>]*\bsrc\s*=\s*["'](https?://[^"']+)""", re.I),
-    re.compile(r"""@import\s+(?:url\()?["']?(https?://[^"')\s]+)"""),
-    re.compile(r"""url\(\s*["']?(https?://[^"')\s]+)"""),
-    re.compile(r"""\bimport\s*(?:[^'"]*\bfrom\s*)?["'](https?://[^"']+)"""),
+    re.compile(r"""<(?!script\b|link\b)[a-z]+\b[^>]*\s(?:src|srcset|poster|data)\s*=\s*["']?(""" + _URL + ")", re.I),
+    re.compile(r"""@import\s+(?:url\()?["']?((?:https?:)?//[^"')\s]+)"""),
+    re.compile(r"""url\(\s*["']?((?:https?:)?//[^"')\s]+)"""),
+    re.compile(r"""\bimport\s*(?:[^'"]*\bfrom\s*)?["']((?:https?:)?//[^"']+)"""),
 ]
 
 
@@ -35,7 +40,9 @@ def fichiers(racine):
 
 
 def hote(url):
-    return re.sub(r"^https?://", "", url).split("/")[0].split(":")[0].lower()
+    """Hôte réel de l'URL ; une URL avec identifiants (`user@hôte`) n'est jamais admise (chaîne vide)."""
+    u = urlsplit(url if "://" in url else "https:" + url)
+    return "" if u.username is not None or u.password is not None else (u.hostname or "")
 
 
 def ecarts(racine, liste=None, autorises=HOTES_AUTORISES):
@@ -47,7 +54,7 @@ def ecarts(racine, liste=None, autorises=HOTES_AUTORISES):
             u = URL_BALISE.search(b.group(0))
             if not u or hote(u.group(1)) in autorises:
                 continue
-            protege = SRI.search(b.group(0)) and re.search(r"\bcrossorigin\b", b.group(0), re.I)
+            protege = SRI.search(b.group(0)) and CROSSORIGIN.search(b.group(0))
             if "grist-plugin-api" in u.group(1) or not protege:
                 trouves.append(f"{rel}:{texte.count(chr(10), 0, b.start()) + 1}: {u.group(1)}")
         for motif in MOTIFS:

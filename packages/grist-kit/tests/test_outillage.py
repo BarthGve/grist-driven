@@ -329,3 +329,22 @@ def test_client_ne_journalise_pas_l_identifiant(caplog):
     with caplog.at_level(logging.INFO):
         GristClient(api_key="k", doc_id="docSecret", base_url="https://h/api")
     assert "docSecret" not in caplog.text
+
+
+@pytest.mark.parametrize("balise", [
+    '<script src="https://grist.numerique.gouv.fr:x@evil.example/a.js"></script>',      # identifiants : hôte réel ailleurs
+    '<script src="https://grist.numerique.gouv.fr@evil.example/a.js"></script>',
+    '<script src="//evil.example/a.js"></script>',                                     # protocole relatif
+    '<script src=https://evil.example/a.js></script>',                                 # sans guillemets
+    '<script src="https://evil.example/a.js" data-integrity="sha384-abc" data-crossorigin></script>',  # faux attributs
+    '<img srcset="https://evil.example/a.png 2x">',
+])
+def test_hotes_contournements_refuses(tmp_path, balise):
+    (tmp_path / "w.html").write_text(balise + "\n")
+    assert hotes.ecarts(tmp_path, ["w.html"]), balise
+
+
+def test_hote_reel():
+    assert hotes.hote("https://GRIST.numerique.gouv.fr:443/x") == "grist.numerique.gouv.fr"
+    assert hotes.hote("https://grist.numerique.gouv.fr:x@evil.example/") == ""
+    assert hotes.hote("//cdn.example/x") == "cdn.example"
