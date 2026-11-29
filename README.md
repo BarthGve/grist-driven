@@ -40,10 +40,27 @@ Chaque question a un drapeau ; `--yes` accepte les valeurs par défaut (sauf le 
 | 9 | Hooks git et workflow CI | `--hooks` / `--no-hooks`, `--ci` / `--no-ci` | oui |
 
 Les deux identifiants vont dans `.env` (`GRIST_DOC_ID_PREPROD`, `GRIST_DOC_ID_PRODUCTION`) et doivent différer ;
-`--doc-id` reste possible pour un document de recette, sans question. Le gabarit pose `scripts/grist_env.py` :
-`python scripts/grist_env.py auto -- <commande>` choisit le document par la branche (`next` = preprod, `main` =
-production) et refuse une mauvaise branche, un identifiant absent ou partagé, ou une production sans `VERSION`
-bumpée ni `CHANGELOG.md` à jour.
+`--doc-id` reste possible pour un document de recette, sans question. `python -m grist_kit env auto -- <commande>`
+(ou `scripts/grist_env.py`, posé par le gabarit) choisit le document par la branche (`next` = preprod, `main` =
+production) et refuse une mauvaise branche, un identifiant absent ou partagé, `--doc`, ou une production sans
+`VERSION` bumpée ni `CHANGELOG.md` à jour. En production, il sauvegarde le document (`.grist`, hors du dépôt,
+90 jours) avant toute écriture ; la clé est lue dans le Trousseau macOS, à défaut dans `.env`.
+
+### Outillage d'exploitation (grist-kit ≥ 0.3.0)
+
+Utilisable aussi par un projet qui n'a pas été créé par le gabarit (sans `.grist-driven.json`, options `--app` et
+`--var-heritee`) :
+
+| Commande | Rôle |
+|---|---|
+| `python -m grist_kit env auto\|preprod\|production [-- cmd]` | document par branche, clé du Trousseau, sauvegarde en production |
+| `python -m grist_kit sauvegarde` | sauvegarde `.grist` à la demande (lancée par `env`) |
+| `python -m grist_kit verifier-hotes [--hote H]` | aucune ressource externe hors instance Grist, sauf SRI + `crossorigin` |
+| `python -m grist_kit poser-sri [--check] fichiers…` | épingle le DSFR 1.14.4 avec `integrity` + `crossorigin` |
+
+Modèles posés par le gabarit : `.github/workflows/ci.yml` (tests, `verifier-hotes`, gitleaks), `.claude/settings.json`
+(lecture de `.env` et du Trousseau interdite) et `docs/exploitation.md`. Migration d'un projet qui a recopié ces
+scripts : [docs/migration-0.3.md](docs/migration-0.3.md).
 
 La clé n'est jamais passée en argument ni affichée ; elle n'est écrite que dans `.env`, ignoré par git avant
 d'être créé. `.mcp.json` ne contient que `${GRIST_API_KEY}` et `${GRIST_API_HOST}`. Le MCP par défaut,

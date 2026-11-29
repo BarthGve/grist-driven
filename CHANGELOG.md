@@ -1,5 +1,35 @@
 # Journal des modifications
 
+## 0.3.0 - 2026-11-29
+
+### Ajouté
+- Outillage d'exploitation dans grist-kit, utilisable aussi hors gabarit :
+  - `python -m grist_kit env auto|preprod|production [-- commande]` : document choisi par la branche (`next` =
+    preprod, `main` = production), refus de `--doc`, d'un document partagé entre niveaux et d'une production sans
+    `VERSION` publiée ; clé lue dans le Trousseau macOS (service `grist-api-key`), à défaut dans `.env` ; nom de
+    l'application et variable historique de la production lus dans `.grist-driven.json` (`app`, `doc_id_herite`)
+    ou passés en options (`--app`, `--var-heritee`). Jamais d'identifiant ni de clé affichés.
+  - Sauvegarde `.grist` obligatoire avant toute écriture en production (en-tête SQLite vérifié, fichier 600,
+    dossier `~/Developpeur/0_Grsit_sauvegardes/<app>/` ou `$GRIST_SAUVEGARDES`, purge à 90 jours) ;
+    `python -m grist_kit sauvegarde` à la demande.
+  - `python -m grist_kit verifier-hotes` : aucune ressource externe hors de l'instance Grist dans les widgets, sauf
+    balise avec `integrity` + `crossorigin` ; `grist-plugin-api.js` toujours servi par l'instance.
+  - `python -m grist_kit poser-sri` : épingle le DSFR 1.14.4 (table des empreintes embarquée) avec `integrity` +
+    `crossorigin`.
+- Gabarit : `.claude/settings.json` (lecture de `.env` et du Trousseau interdite), `docs/exploitation.md`.
+- CI (projets et dépôt) : `verifier-hotes` et gitleaks sur tout l'historique, avec `pull-requests: read`.
+- [Migration d'un projet qui avait recopié ces scripts](docs/migration-0.3.md).
+
+### Changé
+- `scripts/grist_env.py` du gabarit délègue au kit : il lit en plus la clé du Trousseau et sauvegarde avant
+  d'écrire en production. Une commande lancée par lui exige désormais une clé. L'ancien script, déjà posé dans
+  un projet, n'est pas touché.
+- Widgets d'exemple : `grist-plugin-api.js` servi par l'instance DINUM, feuilles de style avec SRI.
+- Le gabarit épingle grist-kit en `v0.3.0`.
+
+### Corrigé
+- Le client Grist ne journalise plus l'identifiant du document.
+
 ## 0.2.2 - 2026-11-22
 
 ### Corrigé
