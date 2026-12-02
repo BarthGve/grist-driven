@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Non publié
+## 0.3.1 - 2026-12-02
 
 ### Ajouté
 - Formule déclenchée à chaque modification : `"declenchee": "modification"` sur une colonne du schéma (`recalcWhen` 2 de Grist).
