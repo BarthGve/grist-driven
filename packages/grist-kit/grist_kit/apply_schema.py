@@ -3,6 +3,13 @@
 `schema_module` expose `TABLES` (liste ordonnée de tables, chacune avec `id`, `label`, `columns`) et
 `colonnes_auto_referentes()` (liste de couples `(table, colonne)`). Chaque colonne : `id`, `label`, `type`,
 et au choix `formula`, `declenchee`, `choices`, `options`.
+
+`declenchee` fait d'une formule une colonne de données que Grist remplit lui-même (formule de déclenchement) :
+- `True` ou `"creation"` : calculée à la création de la ligne, jamais réécrite ensuite (`recalcWhen` 0) ;
+- `"modification"` : calculée à la création puis à chaque modification manuelle de la ligne (`recalcWhen` 2),
+  par exemple `user.Email` et `NOW()` pour garder l'auteur et l'heure de la dernière modification.
+Dans les deux cas, une valeur envoyée explicitement par le client pour cette colonne l'emporte sur la formule :
+une règle d'accès doit la verrouiller (voir la skill `grist-acl`).
 """
 
 import json
@@ -10,17 +17,43 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# `recalcWhen` de Grist (grist-core, sandbox/grist/column.py, RecalcWhen) : 0 = DEFAULT, sans `recalcDeps`
+# seulement à la création ; 2 = MANUAL_UPDATES, à la création et à chaque mise à jour manuelle de la ligne.
+DECLENCHEMENTS = {"creation": 0, "modification": 2}
+
+
+def declenchement(col):
+    """Mode de déclenchement de la colonne (`"creation"` ou `"modification"`), ou None si elle n'est pas déclenchée.
+
+    Une valeur inconnue lève `ValueError` : mieux vaut refuser le schéma qu'écrire un mode de recalcul deviné."""
+    mode = col.get("declenchee", False)
+    if mode is False or mode is None:
+        return None
+    if mode is True:
+        return "creation"
+    if mode not in DECLENCHEMENTS:
+        raise ValueError(f"{col['id']} : declenchee={mode!r} inconnu (True, \"creation\" ou \"modification\")")
+    return mode
+
+
+def verifier_declenchements(schema_module):
+    """Lève `ValueError` avant toute écriture si une colonne du schéma porte un mode de déclenchement inconnu."""
+    for table in schema_module.TABLES:
+        for col in table["columns"]:
+            declenchement(col)
+
 
 def _colonne_payload(col):
     """Payload Grist d'une colonne à partir de sa définition."""
     fields = {"label": col["label"], "type": col["type"]}
     if col.get("formula"):
         fields["formula"] = col["formula"]
-        # Formule déclenchée : colonne de données calculée à la création de la ligne seulement
-        # (recalcWhen 0 sans recalcDeps), jamais réécrite ensuite.
-        fields["isFormula"] = not col.get("declenchee", False)
-        if col.get("declenchee"):
-            fields["recalcWhen"] = 0
+        # Formule déclenchée : colonne de données que Grist calcule à la création (recalcWhen 0 sans recalcDeps),
+        # ou aussi à chaque modification de la ligne (recalcWhen 2).
+        mode = declenchement(col)
+        fields["isFormula"] = mode is None
+        if mode is not None:
+            fields["recalcWhen"] = DECLENCHEMENTS[mode]
     if col.get("choices"):
         fields["widgetOptions"] = json.dumps({"choices": col["choices"]})
     elif col.get("options"):
@@ -57,6 +90,7 @@ def appliquer(client, schema_module, dry_run=False):
 
     Les formules et choix déjà en place ne sont pas réalignés ici (voir `maj_formules`).
     """
+    verifier_declenchements(schema_module)
     rapport = {"tables_creees": [], "colonnes_ajoutees": [], "inchangees": []}
     auto_referentes = set(schema_module.colonnes_auto_referentes())
     existantes = _tables_existantes(client)

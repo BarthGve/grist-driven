@@ -31,6 +31,10 @@ puis appliquer sur accord. Un droit se confirme en réel (voir `grist-recette`),
 - **Comparer deux dates `rec`/`newRec`** (type `DateTime`) est faux dans Grist dès qu'elles sont renseignées. Comparer des colonnes de
   formule entières (secondes) ou des ids, jamais des dates ni des références.
 - Les règles d'accès ne s'appliquent pas à la création d'une ligne par la clé d'un formulaire public.
+- **Colonnes de trace** (formules déclenchées, `saisi_par`, `modifie_le`…) : un client peut y écrire une valeur, qui l'emporte sur la
+  formule. Les verrouiller par une ressource de colonnes avec `-CU` pour tous sauf les propriétaires : les valeurs calculées par Grist
+  sont des actions indirectes, que les règles d'accès ne jugent pas. Une règle de ligne peut en plus exiger
+  `newRec.modifie_par == user.Email`. Le verrou s'essaie en réel (voir `grist-recette`).
 
 ## Tester
 
