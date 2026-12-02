@@ -1,10 +1,13 @@
-# Posé par grist-driven. Tests Python du projet, et build/tests Node si le projet en a.
+# Posé par grist-driven. Tests Python du projet, build/tests Node si le projet en a, ressources externes des
+# widgets (grist_kit verifier-hotes) et recherche de secrets dans tout l'historique (gitleaks).
 name: CI
 on:
   push:
     branches: [main, next, "feature/**"]
   pull_request:
     branches: [main, next]
+permissions:
+  contents: read
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -20,6 +23,8 @@ jobs:
           [ -f packages/grist-kit/pyproject.toml ] && pip install -e packages/grist-kit || true
       - name: Tests Python
         run: python -m pytest -q
+      - name: Aucune ressource externe hors instance Grist (ou SRI + crossorigin)
+        run: python -m grist_kit verifier-hotes
       - uses: actions/setup-node@v4
         if: hashFiles('package.json') != ''
         with:
@@ -30,3 +35,18 @@ jobs:
           if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
           npm test --if-present
           npm run build --if-present
+
+  secrets:
+    runs-on: ubuntu-latest
+    # gitleaks-action lit les commits de la PR : sans `pull-requests: read`, « Resource not accessible by integration ».
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recherche de secrets dans tout l'historique
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

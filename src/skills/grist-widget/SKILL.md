@@ -27,7 +27,8 @@ Un HTML par widget, DSFR en version exacte (jamais `@1.14`), `core.js` inliné e
 - Ordre des feuilles strict : script de thème `fr-scheme` avant toute CSS, puis `core`, `utility`, `utility/icons`, `scheme`, puis les
   composants par ordre alphabétique. Pas de pied de page.
 - **Interdits** : `style="…"`, `!important`, `innerHTML`, `alert()`/`confirm()`/`prompt()`, scripts externes autres que
-  `grist-plugin-api.js`. Notifications par `fr-alert`, confirmation par `<dialog>`.
+  `grist-plugin-api.js`, servi par l'instance Grist (jamais `docs.getgrist.com`). Une feuille ou un script du DSFR par
+  CDN porte `integrity` + `crossorigin` (`python -m grist_kit poser-sri`) ; `python -m grist_kit verifier-hotes` le contrôle. Notifications par `fr-alert`, confirmation par `<dialog>`.
 - Classes utilitaires DSFR d'abord ; CSS propre seulement avec les jetons de décision (`--text-*`, `--background-*`, `--border-*`),
   jamais de couleur en dur.
 - Accessibilité (RGAA) : `aria-label` sur les champs dynamiques, icônes décoratives `aria-hidden="true"`, clavier, focus rendu après

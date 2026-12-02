@@ -63,7 +63,7 @@ class GristClient:
         }
         self._session = requests.Session()
         self._derniere = 0.0
-        logger.info("GristClient initialisé - Document: %s", self.doc_id)
+        logger.info("GristClient initialisé")  # jamais l'identifiant du document
 
     def _make_request(self, method: str, endpoint: str, data: Optional[Any] = None) -> Any:
         """Requête vers /docs/<doc>/<endpoint> ; renvoie le JSON, lève GristErreur si HTTP non 2xx."""

@@ -7,7 +7,9 @@ description: Déployer un projet Grist dans le bon ordre (schéma, formules, ACL
 Toutes les commandes de `grist-kit` sont idempotentes et acceptent `--dry-run` et `--doc <id>`. **Toujours `--dry-run` d'abord**, relire,
 puis appliquer. Le déploiement se fait sur le document réel, jamais depuis le MCP.
 
-**Niveaux.** Recette = `GRIST_DOC_ID` (document jetable, `--doc` permis). Preprod = branche `next`, `GRIST_DOC_ID_PREPROD`. Production = branche `main`, `GRIST_DOC_ID_PRODUCTION`. Sur preprod et production, jamais `--doc` : tout passe par `.venv/bin/python scripts/grist_env.py auto -- <commande>`, qui choisit le document par la branche et refuse une mauvaise branche, un identifiant absent ou partagé, ou une production sans `VERSION` bumpée.
+**Niveaux.** Recette = `GRIST_DOC_ID` (document jetable, `--doc` permis). Preprod = branche `next`, `GRIST_DOC_ID_PREPROD`. Production = branche `main`, `GRIST_DOC_ID_PRODUCTION`. Sur preprod et production, jamais `--doc` : tout passe par `.venv/bin/python -m grist_kit env auto -- <commande>` (ou `scripts/grist_env.py`), qui choisit le document par la branche et refuse une mauvaise branche, un identifiant absent ou partagé, ou une production sans `VERSION` bumpée. Clé lue dans le Trousseau macOS (service `grist-api-key`), repli sur `.env` ; ne jamais lire soi-même ni l'un ni l'autre. En production, sauvegarde `.grist` automatique avant toute écriture (90 jours, hors du dépôt) ; un échec de sauvegarde annule la commande.
+
+**Widgets.** Avant de déployer : `python -m grist_kit verifier-hotes` (aucune ressource externe sans `integrity` + `crossorigin`, `grist-plugin-api.js` servi par l'instance) ; `python -m grist_kit poser-sri <fichiers>` épingle le DSFR 1.14.4.
 
 ## Ordre (il compte)
 
