@@ -2,6 +2,16 @@
 
 ## Non publié
 
+### Ajouté
+- Formule déclenchée à chaque modification : `"declenchee": "modification"` sur une colonne du schéma (`recalcWhen` 2 de Grist).
+  Grist la recalcule à la création puis à chaque modification manuelle de la ligne, par exemple `user.Email` et `NOW()` pour
+  garder l'auteur et l'heure de la dernière modification. `True` reste le déclenchement à la création (`"creation"` équivalent).
+  Un mode inconnu est refusé avant toute écriture (`apply-schema`, `maj-formules`).
+- `maj-formules` réaligne le mode de déclenchement (`recalcWhen`) d'une colonne déjà présente.
+- Moteur de formules en mémoire : `Base.avec(..., par="auteur@…")` calcule les formules déclenchées comme Grist (`user.Email`,
+  `value`, valeur explicite conservée). Sans `par`, une table qui porte une colonne en mode `"modification"` lève une erreur.
+- Skills `grist-schema` et `grist-acl` : trace de l'auteur et de l'heure, verrou des colonnes de trace par règle d'accès.
+
 ### Corrigé
 - `grist-board.sh issue-create-ticket` : le ticket devient sous-issue de sa story et passe en `backlog` même quand
   les listes REST de GitHub ne montrent pas encore l'issue neuve. Avant, il se rabattait sans bruit sur

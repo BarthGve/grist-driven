@@ -26,6 +26,17 @@ Le schéma vit dans `schema.py` (données pures, aucun appel réseau). On le cha
    Pour un texte libre, préférer un `Text` séparé par des virgules.
 9. **Pas d'unicité native** : une colonne de formule détecte le doublon, une règle d'accès le refuse. Deux envois simultanés restent possibles.
 
+## Trace : auteur et heure
+
+Une colonne `declenchee` est une colonne de données que Grist remplit lui-même, côté serveur :
+- `"declenchee": True` (ou `"creation"`) : calculée à la création, jamais réécrite (`saisi_par` = `user.Email`, `saisi_le` = `NOW()`) ;
+- `"declenchee": "modification"` : recalculée à chaque modification manuelle de la ligne (`modifie_par`, `modifie_le`).
+  Pour tracer un passage d'état une seule fois, la formule relit sa valeur : `user.Email if $statut == "Réalisée" and not value else (value or "")`.
+
+Une valeur envoyée par le client pour une de ces colonnes l'emporte sur la formule : verrouiller chaque colonne de trace par une
+règle d'accès (voir `grist-acl`). En test, `Base.avec(table, id_, par="auteur@…", …)` calcule ces formules comme Grist.
+`maj-formules` réaligne le mode (`recalcWhen`) d'une colonne déjà en place.
+
 ## Règle métier
 
 Une règle vit dans une colonne `conforme` (formule) **et** dans le cœur JS du widget : voir `grist-widget`. Toute formule ajoutée

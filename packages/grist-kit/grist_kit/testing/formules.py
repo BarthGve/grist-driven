@@ -9,7 +9,10 @@ suit les références (`$unite.type`), calcule les colonnes de formule à la dem
 import datetime as dt
 import re
 import textwrap
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
+
+from grist_kit.apply_schema import declenchement
 
 
 DEFAUTS = {"Text": "", "Int": 0, "Numeric": 0.0, "Bool": False, "Choice": "", "Date": None}
@@ -92,14 +95,41 @@ class Base:
                 self._lignes[nom][valeurs.pop("id", rang)] = valeurs
         self._cache = {}
 
-    def avec(self, table, id_=None, **valeurs):
+    def avec(self, table, id_=None, par=None, **valeurs):
         """Base résultante d'une écriture : ligne modifiée (`id_`) ou ajoutée. Retourne (base, ligne) :
-        la ligne est le `newRec` d'une règle d'accès."""
+        la ligne est le `newRec` d'une règle d'accès.
+
+        `par` : adresse de l'auteur de l'écriture. Les formules déclenchées sont alors calculées comme dans Grist,
+        après l'écriture et avec `user.Email` = `par` : à la création pour toutes, à chaque modification pour celles
+        en mode `"modification"`. Une colonne passée explicitement dans `valeurs` garde sa valeur, comme dans Grist
+        (c'est ce qu'une règle d'accès doit verrouiller). Sans `par`, rien n'est calculé ; une table qui porte une
+        colonne en mode `"modification"` l'exige alors, pour qu'un test ne lise pas en silence l'auteur précédent."""
         suivante = Base(self.schema, maintenant=self.maintenant)
         suivante._lignes = {t: {i: dict(v) for i, v in lignes.items()} for t, lignes in self._lignes.items()}
+        creation = id_ is None or id_ not in suivante._lignes[table]
         if id_ is None:
             id_ = max(suivante._lignes[table], default=0) + 1
         suivante._lignes[table].setdefault(id_, {}).update(valeurs)
+        a_calculer = []
+        for col in self._tables[table]["columns"]:
+            mode = declenchement(col)
+            if mode is None or col["id"] in valeurs:
+                continue
+            if creation or (mode == "modification" and valeurs):
+                a_calculer.append(col)
+        if a_calculer and par is None and any(declenchement(c) == "modification" for c in a_calculer):
+            noms = ", ".join(c["id"] for c in a_calculer if declenchement(c) == "modification")
+            raise ValueError(f"{table} : `par=` requis pour calculer les formules déclenchées à la modification ({noms})")
+        if par is not None:
+            ligne = suivante.ligne(table, id_)
+            utilisateur = SimpleNamespace(Email=par)
+            stockees = suivante._lignes[table][id_]
+            # Comme Grist (gencode : paramètres `value` et `user`) : `value` est la valeur actuelle de la cellule.
+            calculees = {col["id"]: suivante.executer(col["formula"], ligne, user=utilisateur,
+                                                      value=stockees.get(col["id"], _defaut(col)))
+                         for col in a_calculer}
+            suivante._lignes[table][id_].update(calculees)
+            suivante._cache.clear()
         return suivante, suivante.ligne(table, id_)
 
     def colonne(self, table, nom):
@@ -121,7 +151,7 @@ class Base:
     def __getitem__(self, table):
         return Table(self, table)
 
-    def executer(self, formule, rec):
+    def executer(self, formule, rec, user=None, value=None):
         corps = re.sub(r"\$(\w+)", r"rec.\1", formule)
         if "\n" not in corps:
             corps = f"return {corps}"
@@ -133,6 +163,8 @@ class Base:
 
         espace = {"NOW": now, "DTIME": dtime, "TODAY": lambda: self.maintenant.date(),
                   **{t: self[t] for t in self._tables}}
+        if user is not None:      # formule déclenchée : Grist lui passe `user` et `value`
+            espace["user"], espace["value"] = user, value
         # Le bac à sable de Grist n'a ni pytz ni dateutil : un import hors liste échoue ici aussi.
         if re.search(r"\b(?:pytz|dateutil)\b", corps):
             raise ImportError("module absent du bac à sable des formules Grist")

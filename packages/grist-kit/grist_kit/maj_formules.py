@@ -9,6 +9,7 @@ données. Les tables et colonnes absentes sont signalées : c'est le travail d'`
 
 import json
 
+from grist_kit.apply_schema import DECLENCHEMENTS, declenchement, verifier_declenchements
 from grist_kit.client import GristErreur
 
 
@@ -26,8 +27,10 @@ def appliquer(client, schema_module, dry_run=False):
     Lève `GristErreur`, sans rien écrire, tant qu'une table ou une colonne citée par le schéma manque dans
     le document (en simulation, elle est seulement listée dans `absentes`).
     Les colonnes de données dont le schéma attend une formule sont listées `divergentes`, jamais écrasées.
+    Le mode de déclenchement (`recalcWhen`) d'une formule déclenchée est réaligné sur le schéma.
     Les choix ne font qu'ajouter les valeurs du schéma manquantes : ordre et choix ajoutés à la main conservés.
     """
+    verifier_declenchements(schema_module)
     rapport = {"mises_a_jour": [], "divergentes": [], "inchangees": [], "absentes": [], "illisibles": []}
     patchs = []
     tables = {t["id"] for t in client._make_request("GET", "/tables").get("tables", [])}
@@ -48,7 +51,8 @@ def appliquer(client, schema_module, dry_run=False):
                 continue
             champs, doc = {}, existantes[col["id"]]
             if col.get("formula"):
-                calculee = not col.get("declenchee", False)
+                mode = declenchement(col)
+                calculee = mode is None
                 if bool(doc.get("isFormula")) != calculee:
                     # Patcher la seule formule changerait le comportement de la colonne : à traiter à la main.
                     rapport["divergentes"].append(
@@ -57,6 +61,10 @@ def appliquer(client, schema_module, dry_run=False):
                     continue
                 if (doc.get("formula") or "").strip() != col["formula"].strip():
                     champs["formula"] = col["formula"]
+                # Mode de déclenchement : à la création seulement, ou aussi à chaque modification. Le réaligner ne
+                # touche à aucune donnée ; seules les écritures suivantes en dépendent.
+                if mode is not None and (doc.get("recalcWhen") or 0) != DECLENCHEMENTS[mode]:
+                    champs["recalcWhen"] = DECLENCHEMENTS[mode]
             if col.get("type") == "Choice":
                 options = _options(doc.get("widgetOptions"))
                 if options is None:
