@@ -12,6 +12,12 @@
   `value`, valeur explicite conservée). Sans `par`, une table qui porte une colonne en mode `"modification"` lève une erreur.
 - Skills `grist-schema` et `grist-acl` : trace de l'auteur et de l'heure, verrou des colonnes de trace par règle d'accès.
 
+### Corrigé
+- `grist-board.sh issue-create-ticket` : le ticket devient sous-issue de sa story et passe en `backlog` même quand
+  les listes REST de GitHub ne montrent pas encore l'issue neuve. Avant, il se rabattait sans bruit sur
+  « Parent: #n » et pouvait rester sans statut au tableau. L'id de l'issue est lu directement, et le statut
+  s'écrit sur l'élément renvoyé par l'ajout au tableau.
+
 ## 0.3.0 - 2026-11-29
 
 ### Ajouté
