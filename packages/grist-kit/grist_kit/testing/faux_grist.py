@@ -62,6 +62,8 @@ class ClientFactice:
             return {}
         if methode == "POST" and endpoint == "/tables":
             for t in data["tables"]:
+                # Comme Grist (HTTP 400 « columns[0] is not an object ») : pas de table sans colonne.
+                assert t["columns"], ("table créée sans colonne", t["id"])
                 self.colonnes[t["id"]] = [c["id"] for c in t["columns"]]
                 for c in t["columns"]:
                     self.payloads[f"{t['id']}.{c['id']}"] = c

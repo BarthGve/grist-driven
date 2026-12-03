@@ -86,7 +86,8 @@ def appliquer(client, schema_module, dry_run=False):
 
     Les colonnes de formule d'une table neuve sont ajoutées une à une, après les colonnes de données : le
     pare-feu de l'API juge la requête entière et refuse parfois (403) une table envoyée d'un bloc avec toutes
-    ses formules, alors que chaque formule passe seule.
+    ses formules, alors que chaque formule passe seule. Une table sans colonne de données (formules seules,
+    déclenchées par exemple) est créée avec sa première colonne, Grist refusant une table sans colonne.
 
     Les formules et choix déjà en place ne sont pas réalignés ici (voir `maj_formules`).
     """
@@ -103,11 +104,12 @@ def appliquer(client, schema_module, dry_run=False):
         if table_id not in existantes:
             rapport["tables_creees"].append(table_id)
             if not dry_run:
-                donnees = [c for c in colonnes if not c.get("formula")]
+                # Grist refuse une table créée sans colonne : à défaut de colonne de données, la première part avec elle.
+                donnees = [c for c in colonnes if not c.get("formula")] or colonnes[:1]
                 client._make_request("POST", "/tables", {"tables": [{
                     "id": table_id, "columns": [_colonne_payload(c) for c in donnees]}]})
                 for c in colonnes:
-                    if c.get("formula"):
+                    if c.get("formula") and c not in donnees:
                         client._make_request("POST", f"/tables/{table_id}/columns", {"columns": [_colonne_payload(c)]})
                 logger.info("Table %s créée", table_id)
             continue
