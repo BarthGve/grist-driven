@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.3.2 - 2026-12-03
+
+### Corrigé
+- `apply-schema` crée une table dont toutes les colonnes sont des formules (déclenchées, par exemple `user.Email` et
+  `user.Name`). Avant, la création partait sans aucune colonne et Grist la refusait (HTTP 400 « columns[0] is not an
+  object ») ; le `--dry-run` ne le voyait pas. La première colonne part désormais avec la table, les autres formules
+  suivent une à une comme avant. Le faux client des tests refuse lui aussi une table sans colonne.
+
 ## 0.3.1 - 2026-12-02
 
 ### Ajouté
