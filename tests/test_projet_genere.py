@@ -87,3 +87,31 @@ def test_uikit_structure_et_build_double(tmp_path):
         assert n.returncode == 0, n.stderr
     r = _py(tmp_path, "-m", "grist_kit", "inliner")
     assert r.returncode == 0 and "ui-kit" in r.stdout
+
+
+def _git(*args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    return subprocess.run(["git", *args], env=env, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_tests_du_projet_isoles_du_depot_du_hook(tmp_path):
+    """Le hook pre-commit d'un worktree lance pytest avec GIT_DIR exporté (`.git/worktrees/<nom>`) : sans
+    tests/conftest.py, le `git init` de test_grist_env réinitialise ce dépôt et pose core.bare=true dans sa
+    configuration commune, ce qui casse le clone principal."""
+    projet, depot, worktree = tmp_path / "projet", tmp_path / "depot", tmp_path / "worktree"
+    projet.mkdir()
+    _installer(projet, "dsfr")
+    env_git = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    for cle, val in {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+                     "GIT_COMMITTER_EMAIL": "t@t"}.items():
+        env_git[cle] = val
+    for args in (["init", "-q", "-b", "main", str(depot)],
+                 ["-C", str(depot), "commit", "-q", "--allow-empty", "-m", "init"],
+                 ["-C", str(depot), "worktree", "add", "-q", "-b", "travail", str(worktree)]):
+        subprocess.run(["git", *args], env=env_git, check=True, capture_output=True)
+    env = {**env_git, "GIT_DIR": _git("-C", str(worktree), "rev-parse", "--absolute-git-dir")}
+    r = subprocess.run([str(projet / ".venv" / "bin" / "python"), "-m", "pytest", "-q"], cwd=projet, env=env,
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert _git("-C", str(depot), "config", "--get", "core.bare") == "false"
+    assert _git("-C", str(depot), "symbolic-ref", "HEAD") == "refs/heads/main"
