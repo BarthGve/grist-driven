@@ -16,7 +16,9 @@ puis appliquer sur accord. Un droit se confirme en réel (voir `grist-recette`),
 - **Colonnes `-R`** : une règle `-R` masque la colonne aux lecteurs, mais les règles la lisent côté serveur. Un widget reçoit
   alors un objet (truthy, `"CENSORED"` une fois sérialisé), pas une chaîne vide : se reconnaître par une colonne d'identité non vide,
   jamais par un test de vérité.
-- Une règle `+R` ne fixe que la lecture ; les autres droits tombent sur les règles suivantes.
+- Une règle `+R` ne fixe que la lecture ; les autres droits tombent sur les règles suivantes, puis sur le défaut de Grist, qui
+  laisse tout aux éditeurs et aux propriétaires. **Toute règle de repli tranche chaque droit** : `+R-CUD`, jamais `+R` seul ;
+  `droits_non_tranches(acl_rules) == {}` le vérifie.
 - Ouvrir une colonne en lecture à tous révèle l'existence des lignes (leurs ids).
 - Le droit de structure contourne les règles de données : réservé au propriétaire.
 - Ordre d'application : Grist refuse l'état intermédiaire où le repli précède une règle encore présente ; `apply-acl` retire les

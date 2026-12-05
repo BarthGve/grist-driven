@@ -7,7 +7,7 @@ RESOURCES = [
 ]
 # Volontairement dans le désordre : l'ordre d'évaluation vient de `rulePos`.
 RULES = [
-    {"resource_key": "docs", "rulePos": 3, "permissionsText": "+R", "aclFormula": ""},
+    {"resource_key": "docs", "rulePos": 3, "permissionsText": "+R-CUD", "aclFormula": ""},
     {"resource_key": "docs", "rulePos": 1, "permissionsText": "+CRUD", "aclFormula": "user.Personne.admin"},
     {"resource_key": "docs", "rulePos": 2, "permissionsText": "+RU", "aclFormula": "rec.auteur.id == user.Personne.id"},
     {"resource_key": "docs_secret", "rulePos": 1, "permissionsText": "+R", "aclFormula": "user.Personne.admin"},

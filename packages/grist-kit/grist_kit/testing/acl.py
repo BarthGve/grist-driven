@@ -2,7 +2,11 @@
 
 Pour une colonne, les ressources sont consultées de la plus précise à la plus générale (colonnes citées,
 table entière, puis toutes les tables) ; dans une ressource, par `rulePos` croissant. Chaque droit
-(C, R, U, D) est tranché par la première règle qui s'applique et le fixe ; sans règle, il est refusé.
+(C, R, U, D) est tranché par la première règle qui s'applique et le fixe. Un droit qu'aucune règle ne tranche
+retombe, comme dans Grist, sur la règle par défaut du document : tout pour les propriétaires et les éditeurs
+(`acces` `owners` ou `editors`), lecture seule pour les lecteurs (`viewers`), rien sinon. Source : `DEFAULT_RULE_SET`
+de grist-core, `app/common/ACLRuleCollection.ts`, ajouté à la fin de la règle par défaut de chaque document.
+Une règle de repli `+R` seule laisse donc C, U et D aux éditeurs : écrire `+R-CUD` (voir `droits_non_tranches`).
 `user.<Nom>` est la fiche de la table déclarée dans `USER_ATTRIBUTES` du module de règles dont la colonne
 `lookupColId` égale l'adresse de connexion (ligne « fausse » si aucune).
 
@@ -10,7 +14,7 @@ Permissions : `all`, `none`, ou un ou plusieurs groupes signés (`+R`, `-CUD`, `
 
 Structure du document : droit `S`, évalué sur la ressource `*SPECIAL` / `SchemaEdit` (`permis(..., "S")`, la table est
 ignorée). Écrire la règle avec `permissionsText` `+S` ou `-S`. Sans règle applicable, Grist laisse la structure aux
-propriétaires et aux éditeurs (`acces` `owners` ou `editors`) : le simulateur fait de même.
+propriétaires et aux éditeurs (`acces` `owners` ou `editors`) et la refuse aux lecteurs : le simulateur fait de même.
 """
 
 import re
@@ -59,4 +63,37 @@ def permis(base, regles_module, email, table, droit, rec=None, apres=None, colon
             bits = _bits(regle["permissionsText"])
             if droit in bits and (not regle["aclFormula"] or eval(regle["aclFormula"], {}, contexte)):  # noqa: S307 — règles du projet
                 return bits[droit]
-    return droit == "S" and acces in ("owners", "editors")
+    return _defaut_grist(droit, acces)
+
+
+def _defaut_grist(droit, acces):
+    """Règle par défaut de Grist (`DEFAULT_RULE_SET`) : `all` aux éditeurs et propriétaires, `+R-CUDS` aux lecteurs."""
+    if acces in ("owners", "editors"):
+        return True
+    return acces == "viewers" and droit == "R"
+
+
+def droits_non_tranches(regles_module, droits="CRUD"):
+    """Tables dont un droit n'est tranché par aucune règle sans condition : {table: "CUD"}.
+
+    Pour chaque table qui a des règles, on lit ses règles puis celles de `*` (toutes les tables). Un droit qu'aucune
+    règle à formule vide ne fixe retombe, pour certains profils, sur le défaut de Grist (tout aux éditeurs). Un
+    projet qui ne veut rien laisser au hasard teste `droits_non_tranches(acl_rules) == {}`."""
+    def tranches(cle):
+        fixes = set()
+        for regle in regles_module.RULES:
+            if regle["resource_key"] == cle and not regle["aclFormula"]:
+                fixes.update(_bits(regle["permissionsText"]))
+        return fixes
+
+    defaut = set().union(*(tranches(r["key"]) for r in regles_module.RESOURCES if r["tableId"] == "*"))
+    ecarts = {}
+    for ressource in regles_module.RESOURCES:
+        if ressource["tableId"] in ("*", "*SPECIAL") or ressource["colIds"] != "*":
+            continue
+        if not any(r["resource_key"] == ressource["key"] for r in regles_module.RULES):
+            continue
+        manque = "".join(d for d in droits if d not in tranches(ressource["key"]) | defaut)
+        if manque:
+            ecarts[ressource["tableId"]] = manque
+    return ecarts

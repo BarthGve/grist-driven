@@ -20,6 +20,24 @@
   `value`, valeur explicite conservée). Sans `par`, une table qui porte une colonne en mode `"modification"` lève une erreur.
 - Skills `grist-schema` et `grist-acl` : trace de l'auteur et de l'heure, verrou des colonnes de trace par règle d'accès.
 
+### Sécurité
+- Gabarit : la règle de repli de `acl_rules.py` passe de `+R` à `+R-CUD`. Avec `+R` seul, C, U et D n'étaient tranchés
+  par aucune règle et retombaient sur la règle par défaut de Grist : les éditeurs non propriétaires pouvaient créer,
+  modifier et supprimer. Les projets déjà générés doivent corriger leur propre `acl_rules.py`.
+
+### Corrigé
+- Simulateur d'ACL (`grist_kit.testing.acl.permis`) : un droit qu'aucune règle ne tranche suit la règle par défaut de
+  Grist (`DEFAULT_RULE_SET` de grist-core, `app/common/ACLRuleCollection.ts`) : tout pour `owners` et `editors`,
+  lecture seule pour `viewers`, rien sinon. Avant, il était refusé, et les tests passaient à tort. **Attention** :
+  des tests de projet qui comptaient sur ce refus (avec `acces="editors"`, la valeur par défaut) peuvent échouer en
+  montant de version ; c'est le signe d'une règle de repli incomplète.
+
+### Ajouté
+- `grist_kit.testing.acl.droits_non_tranches(acl_rules)` : tables dont un droit (C, R, U, D) n'est tranché par aucune
+  règle sans condition. Le gabarit teste qu'il est vide ; le skill et la commande `grist-acl` le demandent.
+
+## Non publié
+
 ### Corrigé
 - `grist-board.sh issue-create-ticket` : le ticket devient sous-issue de sa story et passe en `backlog` même quand
   les listes REST de GitHub ne montrent pas encore l'issue neuve. Avant, il se rabattait sans bruit sur

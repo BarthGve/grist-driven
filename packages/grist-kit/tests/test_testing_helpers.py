@@ -39,9 +39,14 @@ def test_ressource_precise_avant_generale():
     assert droit("admin@exemple.test", "R", colonne="secret")
 
 
-def test_droit_refuse_par_defaut():
+def test_sans_regle_defaut_du_document():
     base = monde()
-    assert not permis(base, regles_helpers, "admin@exemple.test", "PERSONNES", "R")   # aucune règle
+    # PERSONNES n'a aucune règle : le défaut de Grist s'applique (éditeurs : tout ; lecteurs : R ; sinon rien).
+    assert permis(base, regles_helpers, "admin@exemple.test", "PERSONNES", "D")
+    assert permis(base, regles_helpers, "admin@exemple.test", "PERSONNES", "R", acces="viewers")
+    assert not permis(base, regles_helpers, "admin@exemple.test", "PERSONNES", "U", acces="viewers")
+    assert not permis(base, regles_helpers, "admin@exemple.test", "PERSONNES", "R", acces=None)
+    # DOCS tranche tout par sa règle de repli `+R-CUD`.
     assert not permis(base, regles_helpers, "inconnu@exemple.test", "DOCS", "C")
 
 
