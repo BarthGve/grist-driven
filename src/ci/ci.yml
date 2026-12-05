@@ -3,9 +3,13 @@
 name: CI
 on:
   push:
-    branches: [main, next, "feature/**"]
+    branches: [main, next]
   pull_request:
     branches: [main, next]
+# Une branche de travail n'est testée qu'une fois, par sa PR ; un nouveau push annule le run dépassé.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
