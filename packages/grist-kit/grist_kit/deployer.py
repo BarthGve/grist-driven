@@ -9,6 +9,7 @@ import base64
 import json
 import pathlib
 import re
+import unicodedata
 
 from .client import GristErreur, _message
 
@@ -101,6 +102,36 @@ def _verifie(reponse):
     return reponse
 
 
+# Lien vers la page d'un autre widget : `__URL_<CLE>__`, <CLE> = clé du widget dans widgets.json, en majuscules.
+JETON_URL = re.compile(r"__URL_([A-Z0-9]+(?:_[A-Z0-9]+)*)__")
+
+
+def slug(nom):
+    """Nom du document tel que Grist l'écrit dans l'adresse (slugify strict : sans accent, lettres et chiffres, espaces en tirets)."""
+    sans_accent = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", "-", re.sub(r"[^A-Za-z0-9\s]", "", sans_accent).strip())
+
+
+def poser_adresses(client, config, w, page):
+    """Remplace chaque `__URL_<CLE>__` par l'adresse de la page du widget visé.
+
+    L'adresse est celle de la page courante telle que Grist l'affiche, plus une ancre vers la section
+    visée : seule l'ancre change, Grist change de page sans recharger le navigateur. Cible inconnue ou
+    sans section : jeton laissé tel quel (le widget masque le lien). Aucun appel sans jeton utile.
+    """
+    widgets = {cle.upper(): v for cle, v in config.get("widgets", {}).items()}
+    cibles = {m[1] for m in JETON_URL.finditer(page) if (widgets.get(m[1]) or {}).get("section_id")}
+    if not cibles or not w.get("view_ref"):
+        return page
+    infos = client._make_request("GET", "")
+    url_id = infos.get("urlId") or client.doc_id
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", url_id):
+        raise GristErreur("Identifiant d'adresse du document inattendu : liens entre pages non posés.")
+    ici = f"{client.base_url.removesuffix('/api')}/{url_id}/{slug(infos.get('name') or '')}/p/{int(w['view_ref'])}"
+    return JETON_URL.sub(
+        lambda m: f"{ici}#a1.s{int(widgets[m[1]]['section_id'])}.r1" if m[1] in cibles else m[0], page)
+
+
 def section_du_widget(config, nom):
     """Entrée de `widgets.json` du widget, ou refus avec un message clair."""
     w = config.get("widgets", {}).get(nom)
@@ -168,7 +199,8 @@ def deployer(client, config, nom, racine, check=False, session=None) -> int:
     """Dépose le widget `nom` dans sa section. 0 = à jour ou déposé ; 1 = écart en mode `check`."""
     verifier_section(client, config, nom)
     w = section_du_widget(config, nom)
-    html, js = separer_html_et_js((pathlib.Path(racine) / w["fichier"]).read_text(encoding="utf-8"))
+    page = poser_adresses(client, config, w, (pathlib.Path(racine) / w["fichier"]).read_text(encoding="utf-8"))
+    html, js = separer_html_et_js(page)
     attendu = {"_html": html, "_js": chargeur(js)}
     if not check:
         ajoutees = synchroniser_champs(client, w["table_ref"], w["section_id"])

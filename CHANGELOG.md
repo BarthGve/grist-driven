@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.3.3 - 2026-12-15
+
+### Ajouté
+- Liens entre pages des widgets : au dépôt (`deployer`, profils DSFR et `ui-kit`), `__URL_<CLE>__` est remplacé par l'adresse de la
+  page du widget `<cle>` de `widgets.json` (ex. `__URL_MON_ESPACE__`). Seule l'ancre change : Grist passe d'une page à l'autre sans
+  recharger le navigateur. Une cible inconnue ou sans section laisse le jeton tel quel. `--check` compare la page après substitution.
+  Le document n'est lu (un `GET`) que si la page porte au moins un jeton utile.
+
 ## 0.3.2 - 2026-12-03
 
 ### Corrigé

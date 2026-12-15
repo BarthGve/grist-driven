@@ -14,7 +14,7 @@ import shutil
 import subprocess
 
 from .client import GristErreur
-from .deployer import (_verifie, corps_patch, ouvrir_session, section_du_widget,
+from .deployer import (_verifie, corps_patch, ouvrir_session, poser_adresses, section_du_widget,
                        separer_html_et_js, synchroniser_champs, verifier_section)
 
 # Taille maximale du corps d'un PATCH accepté par l'API Grist.
@@ -66,7 +66,7 @@ def deployer_uikit(client, config, nom, widgets_ui, check=False, session=None) -
     page = pathlib.Path(widgets_ui) / "dist" / f"{w.get('entree', nom)}.html"
     if not page.exists():
         raise GristErreur(f"{page} introuvable : construire d'abord le widget (`cd widgets_ui && npm ci && node build.mjs`).")
-    html, js = separer_html_et_js(page.read_text(encoding="utf-8"))
+    html, js = separer_html_et_js(poser_adresses(client, config, w, page.read_text(encoding="utf-8")))
     attendu = {"_html": html, "_js": chargeur_gzip(js)}
     if not check:
         ajoutees = synchroniser_champs(client, w["table_ref"], w["section_id"])

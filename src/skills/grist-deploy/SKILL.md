@@ -21,6 +21,10 @@ puis appliquer. Le déploiement se fait sur le document réel, jamais depuis le 
 5. `creer-page` pour chaque widget neuf (le déployeur refuse une section absente de `widgets.json`).
 6. `deployer <widget>`, puis `deployer <widget> --check`.
 
+**Liens entre pages.** Dans un widget, `__URL_<CLE>__` (`<CLE>` = clé du widget visé dans `widgets.json`, en majuscules, ex.
+`__URL_MON_ESPACE__`) est remplacé au dépôt par l'adresse de la page de ce widget : seule l'ancre change, Grist change de page sans
+recharger. Cible absente de `widgets.json` ou sans section : jeton laissé tel quel, au widget de masquer le lien.
+
 Un widget qui lit une table absente affiche « Chargement impossible » : les étapes 1 à 4 passent avant le 6.
 Après un changement du cœur inliné, redéployer chaque widget dont la copie a changé.
 
