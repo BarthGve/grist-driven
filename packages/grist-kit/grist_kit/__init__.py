@@ -3,4 +3,4 @@
 from .client import GristClient, GristErreur
 
 __all__ = ["GristClient", "GristErreur"]
-__version__ = "0.3.2"
+__version__ = "0.3.3"

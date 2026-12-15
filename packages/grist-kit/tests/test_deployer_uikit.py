@@ -120,3 +120,17 @@ def test_dist_absent_dit_de_construire(env):
     (ui / "dist" / "liste.html").unlink()
     with pytest.raises(GristErreur, match="npm ci"):
         build_uikit.deployer_uikit(client, config, "liste", ui, session=SessionFactice(client))
+
+
+def test_uikit_pose_les_adresses_des_pages(env):
+    client, config, ui = env
+    client.ajouter("_grist_Tables", {"tableId": "AUTRE"})
+    pages.creer(client, config, "mon_espace", "AUTRE", "Mon espace")
+    (ui / "dist" / "liste.html").write_text('<div></div><script>var a="__URL_MON_ESPACE__";</script>\n', encoding="utf-8")
+    s = SessionFactice(client)
+    assert build_uikit.deployer_uikit(client, config, "liste", ui, session=s) == 0
+    options = json.loads(client.records["_grist_Views_section"][1]["options"])
+    js = extraire(json.loads(options["customView"])["widgetOptions"]["_js"])
+    vue, section = config["widgets"]["liste"]["view_ref"], config["widgets"]["mon_espace"]["section_id"]
+    assert js == f'var a="https://grist.test/o/demo/abc123/Mon-espace-regimentaire/p/{vue}#a1.s{section}.r1";\n'
+    assert build_uikit.deployer_uikit(client, config, "liste", ui, check=True, session=s) == 0

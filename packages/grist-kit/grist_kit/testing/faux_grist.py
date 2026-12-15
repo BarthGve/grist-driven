@@ -16,6 +16,7 @@ class ClientFactice:
         self.champs = {}            # table.colonne -> fields (formule, widgetOptions…) comme les rend Grist
         self.appels = []            # (méthode, endpoint, donnée)
         self._suivant = {}
+        self.document = {"urlId": "abc123", "name": "Mon espace régimentaire"}   # GET /docs/<doc>
 
     # --- aides de test ---
     def ecritures(self):
@@ -43,6 +44,8 @@ class ClientFactice:
     # --- API ---
     def _make_request(self, methode, endpoint, data=None):
         self.appels.append((methode, endpoint, data))
+        if methode == "GET" and endpoint == "":
+            return dict(self.document)
         if methode == "GET" and endpoint == "/tables":
             return {"tables": [{"id": t} for t in self.colonnes]}
         m = re.fullmatch(r"/tables/(\w+)/columns", endpoint)
